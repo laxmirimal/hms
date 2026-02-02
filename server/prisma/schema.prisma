@@ -1,0 +1,291 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// User & Auth
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   // SUPERADMIN, ADMIN, SUB_ADMIN, RECEPTIONIST, KITCHEN, WAITER, HOUSEKEEPING
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  orders    Order[]  // Orders handled by this staff
+  bookings  Booking[] // Bookings handled by this staff (receptionist)
+  auditLogs AuditLog[]
+  generatedEstimates EstimateBill[]
+  
+  permissions Permission[]
+}
+
+model Permission {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique // e.g. CAN_DELETE_ORDER, CAN_EDIT_ROOM
+  description String?
+  users       User[]
+}
+
+
+// Guest Management
+model Guest {
+  id        Int      @id @default(autoincrement())
+  name      String
+  address   String?
+  phone     String
+  email     String?
+  idType    String?
+  idNumber  String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings  Booking[]
+  documents GuestDocument[]
+}
+
+model GuestDocument {
+  id            Int      @id @default(autoincrement())
+  guestId       Int
+  guest         Guest    @relation(fields: [guestId], references: [id])
+  type          String   // ID_CARD, PASSPORT, DRIVING_LICENSE, CITIZENSHIP
+  url           String
+  documentImage String?  // Base64 or file path
+  uploadedAt    DateTime @default(now())
+}
+
+// Hotel Management
+model RoomType {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  basePrice   Float?   // Optional default price for this type
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  rooms       Room[]
+}
+
+model Room {
+  id          Int        @id @default(autoincrement())
+  number      String     @unique
+  roomTypeId  Int
+  roomType    RoomType   @relation(fields: [roomTypeId], references: [id])
+  tariff      Float
+  status      String     @default("AVAILABLE") // AVAILABLE, OCCUPIED, DIRTY, MAINTENANCE
+  isBlocked   Boolean    @default(false)
+  blockReason String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  
+  bookings  Booking[]
+  orders    Order[]    // Room service orders
+}
+
+model Booking {
+  id          Int           @id @default(autoincrement())
+  guestId     Int
+  guest       Guest         @relation(fields: [guestId], references: [id])
+  roomId      Int
+  room        Room          @relation(fields: [roomId], references: [id])
+  
+  checkIn     DateTime
+  checkOut    DateTime?     // Scheduled check-out
+  expectedCheckOut DateTime // For late check-out calculation
+  actualCheckOut DateTime?  // When they actually left
+
+  lateCheckout Boolean      @default(false)
+  lateCheckoutFee Float     @default(0)
+  advanceAmount Float       @default(0)
+  
+  status      String        @default("CHECKED_IN") // CHECKED_IN, CHECKED_OUT, RESERVED, CANCELLED
+  totalAmount Float         @default(0)
+  
+  handledBy   Int?
+  handler     User?         @relation(fields: [handledBy], references: [id])
+  
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  transactions Transaction[]
+  estimateBills EstimateBill[]
+}
+
+// Restaurant Management
+model Table {
+  id        Int         @id @default(autoincrement())
+  number    String      @unique
+  capacity  Int
+  status    String      @default("AVAILABLE") // AVAILABLE, OCCUPIED, RESERVED
+  
+  orders    Order[]
+}
+
+model Category {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  items MenuItem[]
+}
+
+model MenuItem {
+  id         Int      @id @default(autoincrement())
+  name       String
+  description String?
+  price      Float
+  categoryId Int
+  category   Category @relation(fields: [categoryId], references: [id])
+  isAvailable Boolean @default(true)
+  
+  orderItems OrderItem[]
+}
+
+model Order {
+  id          Int         @id @default(autoincrement())
+  tableId     Int?        // Null if room service
+  table       Table?      @relation(fields: [tableId], references: [id])
+  roomId      Int?        // Null if restaurant dining
+  room        Room?       @relation(fields: [roomId], references: [id])
+  
+  status      String      @default("PENDING") // PENDING, PREPARING, READY, SERVED, COMPLETED, CANCELLED
+  totalAmount Float       @default(0)
+  
+  staffId     Int?        // Waiter/Staff who took the order
+  staff       User?       @relation(fields: [staffId], references: [id])
+  
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  
+  items       OrderItem[]
+  transactions Transaction[]
+}
+
+model OrderItem {
+  id         Int      @id @default(autoincrement())
+  orderId    Int
+  order      Order    @relation(fields: [orderId], references: [id])
+  menuItemId Int
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  quantity   Int
+  price      Float    // Price at the time of order
+  notes      String?
+}
+
+// System & Billing
+model Transaction {
+  id        Int      @id @default(autoincrement())
+  bookingId Int?
+  booking   Booking? @relation(fields: [bookingId], references: [id])
+  orderId   Int?
+  order     Order?   @relation(fields: [orderId], references: [id])
+  
+  amount    Float
+  type      String   // CREDIT, DEBIT (or Payment, Refund)
+  method    String   // CASH, CARD, ONLINE
+  
+  createdAt DateTime @default(now())
+}
+
+model Discount {
+  id            Int      @id @default(autoincrement())
+  code          String   @unique
+  type          String   // PERCENTAGE, FLAT
+  value         Float
+  minBillAmount Float?
+  maxDiscount   Float?
+  startDate     DateTime?
+  endDate       DateTime?
+  usageLimit    Int?
+  usedCount     Int      @default(0)
+  createdAt     DateTime @default(now())
+  isActive      Boolean  @default(true)
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id])
+  action     String   // e.g. "CHECK_IN", "APPLY_DISCOUNT"
+  resource   String   // e.g. "Booking", "Order"
+  resourceId Int?
+  details    String?  // JSON string or description
+  timestamp  DateTime @default(now())
+}
+
+// Inventory Management
+model Party {
+  id            Int            @id @default(autoincrement())
+  name          String
+  type          String         // SUPPLIER, VENDOR, CUSTOMER
+  contactPerson String?
+  phone         String?
+  email         String?
+  address       String?
+  gstNumber     String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  
+  purchaseBills PurchaseBill[]
+}
+
+model PurchaseBill {
+  id          Int             @id @default(autoincrement())
+  billNumber  String          @unique
+  partyId     Int
+  party       Party           @relation(fields: [partyId], references: [id])
+  billDate    DateTime
+  totalAmount Float
+  paidAmount  Float           @default(0)
+  status      String          @default("PENDING") // PENDING, PARTIAL, PAID
+  billType    String          @default("CREDIT") // CREDIT, DEBIT
+  notes       String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  
+  items       PurchaseItem[]
+}
+
+model PurchaseItem {
+  id             Int          @id @default(autoincrement())
+  purchaseBillId Int
+  purchaseBill   PurchaseBill @relation(fields: [purchaseBillId], references: [id])
+  itemName       String
+  quantity       Float
+  unit           String       // KG, LITER, PIECE, etc.
+  rate           Float
+  amount         Float
+}
+
+// Estimate Billing
+model EstimateBill {
+  id          Int            @id @default(autoincrement())
+  bookingId   Int?
+  booking     Booking?       @relation(fields: [bookingId], references: [id])
+  guestName   String?        // Can be standalone
+  guestPhone  String?
+  billDate    DateTime       @default(now())
+  totalAmount Float
+  notes       String?
+  generatedBy Int?
+  staff       User?          @relation(fields: [generatedBy], references: [id])
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  
+  items       EstimateItem[]
+}
+
+model EstimateItem {
+  id             Int          @id @default(autoincrement())
+  estimateBillId Int
+  estimateBill   EstimateBill @relation(fields: [estimateBillId], references: [id])
+  description    String
+  quantity       Float
+  rate           Float
+  amount         Float
+}
