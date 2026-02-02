@@ -28,6 +28,9 @@ import receptionRoutes from './routes/receptionRoutes';
 import roomRoutes from './routes/roomRoutes';
 import roomTypeRoutes from './routes/roomTypeRoutes';
 import reportRoutes from './routes/reportRoutes';
+import menuRoutes from './routes/menuRoutes';
+import tableRoutes from './routes/tableRoutes';
+import orderRoutes from './routes/orderRoutes';
 
 app.use('/api/auth', authRoutes);
 app.use('/api/guests', guestRoutes);
@@ -37,6 +40,9 @@ app.use('/api/reception', receptionRoutes);
 app.use('/api/rooms', roomRoutes);
 app.use('/api/room-types', roomTypeRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/menu', menuRoutes);
+app.use('/api/tables', tableRoutes);
+app.use('/api/orders', orderRoutes);
 
 /**
  * Health check

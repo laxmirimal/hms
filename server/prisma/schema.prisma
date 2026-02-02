@@ -116,6 +116,7 @@ model Booking {
 
   transactions Transaction[]
   estimateBills EstimateBill[]
+  orders       Order[]    // Room service orders linked to this booking
 }
 
 // Restaurant Management
@@ -135,13 +136,15 @@ model Category {
 }
 
 model MenuItem {
-  id         Int      @id @default(autoincrement())
-  name       String
+  id          Int      @id @default(autoincrement())
+  name        String
   description String?
-  price      Float
-  categoryId Int
-  category   Category @relation(fields: [categoryId], references: [id])
-  isAvailable Boolean @default(true)
+  price       Float
+  categoryId  Int
+  category    Category @relation(fields: [categoryId], references: [id])
+  isAvailable Boolean  @default(true)
+  image       String?  // New field
+  stock       Int      @default(0) // New field
   
   orderItems OrderItem[]
 }
@@ -152,6 +155,12 @@ model Order {
   table       Table?      @relation(fields: [tableId], references: [id])
   roomId      Int?        // Null if restaurant dining
   room        Room?       @relation(fields: [roomId], references: [id])
+  
+  // New fields for guest ordering
+  guestName   String?
+  roomNumber  String?
+  bookingId   Int?        // Links to checked-in guest booking
+  booking     Booking?    @relation(fields: [bookingId], references: [id])
   
   status      String      @default("PENDING") // PENDING, PREPARING, READY, SERVED, COMPLETED, CANCELLED
   totalAmount Float       @default(0)
@@ -195,16 +204,12 @@ model Transaction {
 model Discount {
   id            Int      @id @default(autoincrement())
   code          String   @unique
-  type          String   // PERCENTAGE, FLAT
-  value         Float
-  minBillAmount Float?
-  maxDiscount   Float?
-  startDate     DateTime?
-  endDate       DateTime?
-  usageLimit    Int?
-  usedCount     Int      @default(0)
-  createdAt     DateTime @default(now())
+  percentage    Float?   // e.g. 10 for 10%
+  amount        Float?   // e.g. 500 for रु 500
+  description   String?
   isActive      Boolean  @default(true)
+  expiresAt     DateTime?
+  createdAt     DateTime @default(now())
 }
 
 model AuditLog {

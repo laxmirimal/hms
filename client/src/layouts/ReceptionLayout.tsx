@@ -3,7 +3,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
     LogOut, Menu, LayoutDashboard, CalendarDays,
-    Users, BedDouble, Package, Bell, FileSpreadsheet, FileText
+    Users, BedDouble, Package, Bell, FileSpreadsheet, FileText, LayoutGrid, Ticket
 } from 'lucide-react';
 
 const ReceptionLayout: React.FC = () => {
@@ -26,6 +26,9 @@ const ReceptionLayout: React.FC = () => {
         { path: '/reception/parties', label: 'Parties', icon: Users, permission: ['VIEW_INVENTORY', 'MANAGE_INVENTORY'] },
         { path: '/reception/reports', label: 'Reports', icon: FileSpreadsheet, permission: null },
         { path: '/reception/estimate-bills', label: 'Estimate Bills', icon: FileText, permission: 'MANAGE_ESTIMATES' },
+        { path: '/reception/tables', label: 'Table Management', icon: LayoutGrid, permission: ['MANAGE_ORDERS', 'VIEW_ORDERS'] },
+        { path: '/reception/orders', label: 'Restaurant Orders', icon: Package, permission: ['MANAGE_ORDERS', 'VIEW_ORDERS'] },
+        { path: '/reception/discounts', label: 'Discount Management', icon: Ticket, permission: ['MANAGE_ORDERS', 'ADMIN'] },
     ];
 
     return (

@@ -31,11 +31,28 @@ import Parties from './pages/reception/Parties';
 import ReceptionReports from './pages/reception/Reports';
 import EstimateBills from './pages/reception/EstimateBills';
 
+// Restaurant Management
+import MenuManagement from './pages/superadmin/restaurant/MenuManagement';
+import TableManagement from './pages/superadmin/restaurant/TableManagement';
+import OrderViewer from './pages/superadmin/restaurant/OrderViewer';
+import RestaurantTransactions from './pages/superadmin/restaurant/RestaurantTransactions';
+import RestaurantDiscounts from './pages/superadmin/restaurant/DiscountManagement';
+import QRMenu from './pages/public/QRMenu';
 
-const WaiterLayout = ({ children }: { children: React.ReactNode }) => <div>Waiter Layout {children}</div>; // Placeholder
+// Reception
+import OrderManagement from './pages/reception/OrderManagement';
+
+// Waiter
+import WaiterOrders from './pages/waiter/Orders';
+import WaiterCheckout from './pages/waiter/Checkout';
+import WaiterDashboard from './pages/waiter/Dashboard';
+import WaiterLayout from './layouts/WaiterLayout';
 
 
-const ProtectedRoute = ({ children, roles }: { children: React.ReactElement, roles?: string[] }) => {
+
+
+
+const ProtectedRoute = ({ children, roles }: { children: React.ReactNode, roles?: string[] }) => {
   const { user, loading } = useAuth();
 
   if (loading) return <div>Loading...</div>;
@@ -80,6 +97,14 @@ function App() {
           <Route path="reports" element={<Reports />} />
           <Route path="guests" element={<GuestManagement />} />
           <Route path="permissions" element={<PermissionsPage />} />
+
+          {/* Restaurant Routes */}
+          <Route path="restaurant/menu" element={<MenuManagement />} />
+          <Route path="restaurant/tables" element={<TableManagement />} />
+          <Route path="restaurant/orders" element={<OrderViewer />} />
+          <Route path="restaurant/discounts" element={<RestaurantDiscounts />} />
+          <Route path="restaurant/transactions" element={<RestaurantTransactions />} />
+
           <Route path="*" element={<Navigate to="/super-admin" />} />
         </Route>
 
@@ -110,6 +135,9 @@ function App() {
           <Route path="parties" element={<Parties />} />
           <Route path="reports" element={<ReceptionReports />} />
           <Route path="estimate-bills" element={<EstimateBills />} />
+          <Route path="orders" element={<OrderManagement />} />
+          <Route path="tables" element={<TableManagement />} />
+          <Route path="discounts" element={<RestaurantDiscounts />} />
           <Route path="*" element={<Navigate to="/reception" />} />
         </Route>
 
@@ -134,9 +162,17 @@ function App() {
         {/* Waiter Routes */}
         <Route path="/waiter/*" element={
           <ProtectedRoute roles={['WAITER', 'ADMIN', 'SUPERADMIN']}>
-            <WaiterLayout>Waiter Dashboard</WaiterLayout>
+            <WaiterLayout />
           </ProtectedRoute>
-        } />
+        }>
+          <Route path="dashboard" element={<WaiterDashboard />} />
+          <Route path="orders" element={<WaiterOrders />} />
+          <Route path="checkout/:id" element={<WaiterCheckout />} />
+          <Route index element={<Navigate to="dashboard" />} />
+        </Route>
+
+        {/* Public Routes */}
+        <Route path="/menu" element={<QRMenu />} />
 
         <Route path="/" element={<Navigate to="/login" />} />
       </Routes>

@@ -612,7 +612,10 @@ router.get('/bookings/:id', async (req, res) => {
                 room: { include: { roomType: true } },
                 transactions: true,
                 // @ts-ignore
-                estimateBills: true
+                estimateBills: true,
+                orders: {
+                    include: { items: { include: { menuItem: true } } }
+                }
             }
         });
         if (!booking) {
@@ -622,6 +625,56 @@ router.get('/bookings/:id', async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: 'Failed to fetch booking details' });
+    }
+});
+
+// Discount Management
+router.get('/discounts', async (req, res) => {
+    try {
+        const discounts = await prisma.discount.findMany();
+        res.json(discounts);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed' });
+    }
+});
+
+router.post('/discounts', async (req, res) => {
+    try {
+        const { code, percentage, amount, description, isActive } = req.body;
+        const discount = await prisma.discount.create({
+            data: {
+                code,
+                percentage: percentage ? parseFloat(percentage) : null,
+                amount: amount ? parseFloat(amount) : null,
+                description,
+                isActive: isActive !== undefined ? isActive : true
+            }
+        });
+        res.status(201).json(discount);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Failed' });
+    }
+});
+
+router.put('/discounts/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const data = req.body;
+        const discount = await prisma.discount.update({
+            where: { id: parseInt(id) },
+            data: {
+                code: data.code,
+                percentage: data.percentage ? parseFloat(data.percentage) : null,
+                amount: data.amount ? parseFloat(data.amount) : null,
+                description: data.description,
+                isActive: data.isActive
+            }
+        });
+        res.json(discount);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Failed' });
     }
 });
 
